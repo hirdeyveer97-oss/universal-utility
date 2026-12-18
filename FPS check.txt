@@ -1,0 +1,89 @@
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+-- Safely set up GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "SleekFPS"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+
+local success = pcall(function()
+    gui.Parent = game:GetService("CoreGui")
+end)
+if not success then
+    gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Main Background Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 110, 0, 36)
+frame.Position = UDim2.new(1, -130, 0, 20)
+frame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+frame.BackgroundTransparency = 0.2
+frame.Active = true
+frame.Parent = gui
+
+-- Rounded Corners
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 6)
+corner.Parent = frame
+
+-- Sleek Glowing Border
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(255, 255, 255)
+stroke.Transparency = 0.6
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+-- FPS Text
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Size = UDim2.new(1, 0, 1, 0)
+fpsLabel.BackgroundTransparency = 1
+fpsLabel.Text = "FPS: --"
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.TextSize = 16
+fpsLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+fpsLabel.Parent = frame
+
+-- Lightweight Dragging Logic
+local dragging, dragStart, startPos, dragInput
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then 
+        dragInput = input 
+    end
+end)
+RunService.Heartbeat:Connect(function()
+    if dragging and dragInput then
+        local delta = dragInput.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- FPS Calculation & Dynamic Colors
+RunService.RenderStepped:Connect(function(deltaTime)
+    local fps = math.round(1 / deltaTime)
+    fpsLabel.Text = "FPS: " .. fps
+
+    -- Dynamic Colors (Green = Good, Yellow = Okay, Red = Bad)
+    local color
+    if fps >= 55 then
+        color = Color3.fromRGB(85, 255, 127)
+    elseif fps >= 30 then
+        color = Color3.fromRGB(255, 213, 85)
+    else
+        color = Color3.fromRGB(255, 85, 85)
+    end
+    
+    fpsLabel.TextColor3 = color
+    stroke.Color = color -- Border matches the text color
+end)
